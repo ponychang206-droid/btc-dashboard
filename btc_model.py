@@ -24,16 +24,16 @@ TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 # Session State 初始化
 # ==========================================
 DEFAULTS = {
-    "MSTR_BTC_HOLDINGS":   846000,
-    "MSTR_AVG_COST":       75416,
-    "MSTR_BASIC_SHARES":   420507000,
-    "MSTR_TOTAL_DEBT_M":   6714,
-    "MSTR_TOTAL_PREF_M":   14294,
-    "MSTR_CASH_RESERVE_M": 6092,
-    "MSTR_FDSO":           429839000,
-    "ACCOUNT_CASH":        370.0,       # 新增：帳戶現金餘額
-    "STOCK_COST":          232.0,       # 新增：MSTR 持股成本
-    "STOCK_SHARES":        3000,        # 新增：MSTR 持股股數
+    "MSTR_BTC_HOLDINGS":   847666,      # 更新
+    "MSTR_AVG_COST":       75437,       # 更新
+    "MSTR_BASIC_SHARES":   421978000,   # 更新
+    "MSTR_TOTAL_DEBT_M":   6714,        # 不變
+    "MSTR_TOTAL_PREF_M":   14134,       # 更新
+    "MSTR_CASH_RESERVE_M": 6021,        # 更新（5020 + 1001）
+    "MSTR_FDSO":           431308000,   # 更新
+    "ACCOUNT_CASH":        370.0,
+    "STOCK_COST":          232.0,
+    "STOCK_SHARES":        3000,
 }
 for k, v in DEFAULTS.items():
     if f"{k}_val" not in st.session_state:
@@ -563,7 +563,6 @@ rsi_color = "#da3633" if mstr_data and mstr_data['rsi'] > 70 else "#238636" if m
 iv_color  = "#f0883e" if atm_iv > 0 else "#848e9c"
 fng_color = "#238636" if fng <= 30 else "#da3633" if fng >= 70 else "#848e9c"
 
-# 顯示價格來源
 price_src = mstr_data.get('price_source', '') if mstr_data else ''
 kpi(k1, "MSTR 股價", f"${mstr_price:.2f}" if mstr_price > 0 else "N/A",
     f"{price_src} | MA20 ${mstr_data['ma20']:.2f} | MA60 ${mstr_data['ma60']:.2f}" if mstr_data and not mstr_data['hist'].empty else "數據載入失敗",
@@ -803,7 +802,6 @@ if mstr_price > 0 and positions:
     df_cc = pd.DataFrame(rows_cc)
     st.dataframe(df_cc, use_container_width=True, hide_index=True)
 
-    # ── 總覽：帳戶現金餘額 + 期權淨損益 ──
     total_buyback = sum(
         (fetch_market_price_for_option(p["ticker"], p["expiry"], p["strike"], 'call')[0] or p.get("market_price", 0.0)) * 100 * p["contracts"]
         for p in positions
@@ -819,7 +817,6 @@ if mstr_price > 0 and positions:
     col_c.metric("期權淨損益", f"${options_pnl:+,.0f}" if total_buyback > 0 else "—",
                  delta="獲利" if options_pnl >= 0 else "虧損" if total_buyback > 0 else "")
 
-    # ── 股票帳面損益 ──
     stock_cost = st.session_state["STOCK_COST_val"]
     stock_shares = st.session_state["STOCK_SHARES_val"]
     stock_pnl = (mstr_price - stock_cost) * stock_shares
@@ -833,7 +830,6 @@ if mstr_price > 0 and positions:
     col_f.metric("股票帳面損益", f"${stock_pnl:+,.0f}",
                  delta="獲利" if stock_pnl >= 0 else "虧損")
 
-    # ── 總損益 ──
     st.markdown("---")
     st.markdown("#### 🎯 總損益")
     total_pnl = options_pnl + stock_pnl
