@@ -24,13 +24,14 @@ TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 # Session State 初始化
 # ==========================================
 DEFAULTS = {
-    "MSTR_BTC_HOLDINGS":   847666,      # 更新
-    "MSTR_AVG_COST":       75437,       # 更新
-    "MSTR_BASIC_SHARES":   421978000,   # 更新
+    "MSTR_BTC_HOLDINGS":   848000,      # 更新
+    "MSTR_AVG_COST":       75441,       # 更新
+    "MSTR_BASIC_SHARES":   422071000,   # 更新
     "MSTR_TOTAL_DEBT_M":   6714,        # 不變
-    "MSTR_TOTAL_PREF_M":   14134,       # 更新
-    "MSTR_CASH_RESERVE_M": 6021,        # 更新（5020 + 1001）
-    "MSTR_FDSO":           431308000,   # 更新
+    "MSTR_TOTAL_PREF_M":   13946,       # 更新
+    "MSTR_CASH_RESERVE_M": 5711,        # 更新（4878 + 833）
+    "MSTR_FDSO":           431401000,   # 更新
+    "MSTR_ADSO":           451670000,   # 新增
     "ACCOUNT_CASH":        370.0,
     "STOCK_COST":          232.0,
     "STOCK_SHARES":        3000,
@@ -414,10 +415,13 @@ with st.sidebar:
         key="MSTR_CASH_RESERVE_M", on_change=save_params)
 
     st.markdown("---")
-    st.markdown("**FDSO（完全稀釋股數）**")
+    st.markdown("**FDSO / ADSO（完全稀釋股數）**")
     MSTR_FDSO = st.number_input("完全稀釋股數 FDSO",
         value=st.session_state["MSTR_FDSO_val"], step=1000000,
         key="MSTR_FDSO", on_change=save_params)
+    MSTR_ADSO = st.number_input("平均稀釋股數 ADSO（僅供參考）",
+        value=st.session_state["MSTR_ADSO_val"], step=1000000,
+        key="MSTR_ADSO", on_change=save_params)
 
     st.markdown("---")
     st.markdown("**💰 帳戶現金與持股**")
