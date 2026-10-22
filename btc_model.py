@@ -24,14 +24,14 @@ TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 # Session State 初始化
 # ==========================================
 DEFAULTS = {
-    "MSTR_BTC_HOLDINGS":   848000,      # 更新
-    "MSTR_AVG_COST":       75441,       # 更新
-    "MSTR_BASIC_SHARES":   422071000,   # 更新
+    "MSTR_BTC_HOLDINGS":   848517,      # 更新
+    "MSTR_AVG_COST":       75446,       # 更新
+    "MSTR_BASIC_SHARES":   422353000,   # 更新
     "MSTR_TOTAL_DEBT_M":   6714,        # 不變
-    "MSTR_TOTAL_PREF_M":   13946,       # 更新
-    "MSTR_CASH_RESERVE_M": 5711,        # 更新（4878 + 833）
-    "MSTR_FDSO":           431401000,   # 更新
-    "MSTR_ADSO":           451670000,   # 新增
+    "MSTR_TOTAL_PREF_M":   13557,       # 更新
+    "MSTR_CASH_RESERVE_M": 5280,        # 更新（4833 + 447）
+    "MSTR_FDSO":           426322000,   # 更新
+    "MSTR_ADSO":           451933000,   # 更新
     "ACCOUNT_CASH":        370.0,
     "STOCK_COST":          232.0,
     "STOCK_SHARES":        3000,
