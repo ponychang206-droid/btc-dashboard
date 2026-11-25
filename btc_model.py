@@ -24,17 +24,19 @@ TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 # Session State 初始化
 # ==========================================
 DEFAULTS = {
-    "MSTR_BTC_HOLDINGS":   848517,      # 更新
+    "MSTR_BTC_HOLDINGS":   851305,      # 更新
     "MSTR_AVG_COST":       75446,       # 更新
-    "MSTR_BASIC_SHARES":   422353000,   # 更新
+    "MSTR_BASIC_SHARES":   429621000,   # 更新（429,621 千股）
     "MSTR_TOTAL_DEBT_M":   6714,        # 不變
-    "MSTR_TOTAL_PREF_M":   13557,       # 更新
-    "MSTR_CASH_RESERVE_M": 5280,        # 更新（4833 + 447）
-    "MSTR_FDSO":           426322000,   # 更新
-    "MSTR_ADSO":           451933000,   # 更新
-    "ACCOUNT_CASH":        370.0,
-    "STOCK_COST":          232.0,
-    "STOCK_SHARES":        3000,
+    "MSTR_TOTAL_PREF_M":   12486,       # 更新
+    "MSTR_CASH_RESERVE_M": 4818,        # 更新（3732 + 1086）
+    "MSTR_FDSO":           433580000,   # 更新（433,580 千股）
+    "MSTR_ADSO":           459192000,   # 更新（459,192 千股）
+    "ACCOUNT_CASH":        0.55,        # 更新（現金報告：期末現金）
+    "STOCK_COST":          84.1012,     # 更新（MSTR 持股成本價）
+    "STOCK_SHARES":        3100,        # 更新
+    "COIN_COST":           148.47,      # 新增（COIN 持股成本價）
+    "COIN_SHARES":         300,         # 新增
 }
 for k, v in DEFAULTS.items():
     if f"{k}_val" not in st.session_state:
@@ -46,14 +48,15 @@ def save_params():
             st.session_state[f"{k}_val"] = st.session_state[k]
 
 # ── 備兌買權部位 Session State ──────────────────────────
+# net_cash = 目前這批合約的成本基礎（賣出時收到的權利金，IBKR「成本基礎」欄）
+# market_price = 備援市價（yfinance 抓不到時使用，取自 IBKR 收盤價格）
 CC_POSITIONS_DEFAULT = [
-    {"id": 3, "label": "MSTR Dec18'26 $190", "strike": 190.0, "expiry": "2026-12-18", "contracts": 1,  "net_cash": 400.0,  "market_price": 5.35, "ticker": "MSTR", "active": True},
-    {"id": 4, "label": "MSTR Dec18'26 $195", "strike": 195.0, "expiry": "2026-12-18", "contracts": 1,  "net_cash": 400.0,  "market_price": 4.85, "ticker": "MSTR", "active": True},
-    {"id": 5, "label": "MSTR Jan15'27 $190", "strike": 190.0, "expiry": "2027-01-15", "contracts": 1,  "net_cash": 500.0,  "market_price": 7.43, "ticker": "MSTR", "active": True},
-    {"id": 6, "label": "MSTR Jan15'27 $195", "strike": 195.0, "expiry": "2027-01-15", "contracts": 20, "net_cash": 4000.0, "market_price": 6.80, "ticker": "MSTR", "active": True},
-    {"id": 8, "label": "MSTR Jan15'27 $230", "strike": 230.0, "expiry": "2027-01-15", "contracts": 6,  "net_cash": 7270.0, "market_price": 12.12, "ticker": "MSTR", "active": True},
-    {"id": 9, "label": "MSTR Jan15'27 $235", "strike": 235.0, "expiry": "2027-01-15", "contracts": 2,  "net_cash": 2373.0, "market_price": 11.87, "ticker": "MSTR", "active": True},
-    {"id": 7, "label": "COIN Nov20'26 $210", "strike": 210.0, "expiry": "2026-11-20", "contracts": 3,  "net_cash": 1084.0, "market_price": 8.79, "ticker": "COIN", "active": True},
+    {"id": 1, "label": "MSTR Nov27'26 $113", "strike": 113.0, "expiry": "2026-11-27", "contracts": 21, "net_cash": 1086.59, "market_price": 0.0688, "ticker": "MSTR", "active": True},
+    {"id": 2, "label": "MSTR Nov27'26 $114", "strike": 114.0, "expiry": "2026-11-27", "contracts": 1,  "net_cash": 67.45,   "market_price": 0.0623, "ticker": "MSTR", "active": True},
+    {"id": 3, "label": "MSTR Nov27'26 $121", "strike": 121.0, "expiry": "2026-11-27", "contracts": 2,  "net_cash": 94.46,   "market_price": 0.0451, "ticker": "MSTR", "active": True},
+    {"id": 4, "label": "MSTR Nov27'26 $125", "strike": 125.0, "expiry": "2026-11-27", "contracts": 6,  "net_cash": 169.85,  "market_price": 0.0379, "ticker": "MSTR", "active": True},
+    {"id": 5, "label": "MSTR Jan15'27 $190", "strike": 190.0, "expiry": "2027-01-15", "contracts": 1,  "net_cash": 983.94,  "market_price": 0.2703, "ticker": "MSTR", "active": True},
+    {"id": 6, "label": "COIN Nov27'26 $122", "strike": 122.0, "expiry": "2026-11-27", "contracts": 3,  "net_cash": 237.92,  "market_price": 0.3188, "ticker": "COIN", "active": True},
 ]
 if "cc_positions" not in st.session_state:
     st.session_state["cc_positions"] = CC_POSITIONS_DEFAULT
@@ -105,6 +108,24 @@ def fetch_btc_price():
         return 0, 0
     except:
         return 0, 0
+
+@st.cache_data(ttl=30)
+def fetch_coin_price():
+    """COIN 股價（持股損益與 COIN 期權 Greeks 使用）"""
+    try:
+        t = yf.Ticker("COIN")
+        try:
+            fi = t.fast_info
+            if hasattr(fi, 'last_price') and fi.last_price and fi.last_price > 0:
+                return float(fi.last_price)
+        except:
+            pass
+        h = t.history(period="5d", interval="1d")
+        if not h.empty:
+            return float(h['Close'].iloc[-1])
+    except:
+        pass
+    return 0
 
 @st.cache_data(ttl=30)
 def fetch_mstr_data():
@@ -432,11 +453,19 @@ with st.sidebar:
     STOCK_COST = st.number_input("MSTR 持股成本 ($)",
         min_value=0.0, max_value=10000.0,
         value=st.session_state["STOCK_COST_val"],
-        step=1.0, key="STOCK_COST", on_change=save_params)
+        step=1.0, format="%.4f", key="STOCK_COST", on_change=save_params)
     STOCK_SHARES = st.number_input("MSTR 持股股數",
         min_value=0, max_value=1000000,
         value=st.session_state["STOCK_SHARES_val"],
         step=100, key="STOCK_SHARES", on_change=save_params)
+    COIN_COST = st.number_input("COIN 持股成本 ($)",
+        min_value=0.0, max_value=10000.0,
+        value=st.session_state["COIN_COST_val"],
+        step=1.0, format="%.4f", key="COIN_COST", on_change=save_params)
+    COIN_SHARES = st.number_input("COIN 持股股數",
+        min_value=0, max_value=1000000,
+        value=st.session_state["COIN_SHARES_val"],
+        step=100, key="COIN_SHARES", on_change=save_params)
 
     st.markdown("---")
     st.markdown("**🆘 手動備援**")
@@ -453,6 +482,7 @@ with st.sidebar:
 
     btc_price, btc_delta = fetch_btc_price()
     mstr_data  = fetch_mstr_data()
+    coin_price = fetch_coin_price()
 
     if mstr_data is None and manual_mstr_price > 0:
         mstr_price = manual_mstr_price
@@ -696,7 +726,7 @@ st.markdown("## 🎯 備兌買權部位監控與平倉策略")
 st.caption("☁️ 雲端版：市場價自動從 yfinance 期權鏈抓取，若抓不到則用手動備援值")
 
 with st.expander("✏️ 編輯部位（新增/修改/停用）"):
-    st.caption("⚠️ net_cash = 這筆合約從開倉至今的歷史淨收入總額。市場價 = 備援值（yfinance 抓不到時使用）。")
+    st.caption("⚠️ net_cash = 目前這批合約的成本基礎（賣出時收到的權利金，IBKR「成本基礎」欄）。市場價 = 備援值（yfinance 抓不到時使用）。")
     positions = st.session_state["cc_positions"]
     for i, pos in enumerate(positions):
         c1,c2,c3,c4,c5,c6,c7 = st.columns([2,1.2,1.5,1,1.2,1.2,0.8])
@@ -708,17 +738,17 @@ with st.expander("✏️ 編輯部位（新增/修改/停用）"):
         positions[i]["contracts"]    = c4.number_input("口數",
             min_value=0, max_value=10000, value=int(pos["contracts"]),
             step=1, key=f"cc_ct_{i}")
-        positions[i]["net_cash"]     = c5.number_input("歷史淨收入$",
+        positions[i]["net_cash"]     = c5.number_input("成本基礎$",
             min_value=-100000.0, max_value=1000000.0, value=float(pos["net_cash"]),
             step=10.0, key=f"cc_cash_{i}")
         positions[i]["market_price"] = c6.number_input("備援市價$",
             min_value=0.0, max_value=10000.0, value=float(pos.get("market_price", 0.0)),
-            step=0.1, key=f"cc_mkt_{i}")
+            step=0.1, format="%.4f", key=f"cc_mkt_{i}")
         positions[i]["active"]       = c7.checkbox("啟用", pos["active"], key=f"cc_act_{i}")
     if st.button("➕ 新增部位"):
         st.session_state["cc_positions"].append({
             "id": len(positions)+1, "label": "新部位",
-            "strike": 200.0, "expiry": "2025-12-19",
+            "strike": 200.0, "expiry": "2026-12-18",
             "contracts": 1, "net_cash": 0.0, "market_price": 0.0,
             "ticker": "MSTR", "active": True
         })
@@ -730,6 +760,7 @@ positions = [p for p in st.session_state["cc_positions"] if p["active"]]
 
 if mstr_price > 0 and positions:
     rows_cc = []
+    options_pnl_sum = 0.0
     for pos in positions:
         try:
             exp_dt = datetime.strptime(pos["expiry"], "%Y-%m-%d")
@@ -739,6 +770,9 @@ if mstr_price > 0 and positions:
         except:
             days_left = 30
             T = 30/365
+
+        # COIN 期權要用 COIN 股價當標的，MSTR 期權用 MSTR 股價
+        underlying = coin_price if pos["ticker"] == "COIN" else mstr_price
 
         auto_market_price = 0
         auto_iv = 0
@@ -760,8 +794,8 @@ if mstr_price > 0 and positions:
             market_price = 0
             price_source = "無"
 
-        if market_price > 0 and T > 0:
-            iv_from_market = implied_vol_from_price(mstr_price, pos["strike"], T, r_rf, market_price)
+        if market_price > 0 and T > 0 and underlying > 0:
+            iv_from_market = implied_vol_from_price(underlying, pos["strike"], T, r_rf, market_price)
             if iv_from_market > 0:
                 iv_use = iv_from_market
             else:
@@ -770,10 +804,10 @@ if mstr_price > 0 and positions:
             iv_use = atm_iv if atm_iv > 0 else (mstr_data['hv30'] if mstr_data and mstr_data['hv30'] > 0 else 0.85)
         if iv_use <= 0: iv_use = 0.85
 
-        iv_valid = iv_use >= 0.50
+        iv_valid = iv_use >= 0.50 and underlying > 0
 
         if iv_valid:
-            bs_price, delta, theta, prob_itm = bs_call(mstr_price, pos["strike"], T, r_rf, iv_use)
+            bs_price, delta, theta, prob_itm = bs_call(underlying, pos["strike"], T, r_rf, iv_use)
             delta_disp = f"{delta:.2f}"
             prob_disp  = f"{prob_itm*100:.1f}%"
             theta_disp = f"${theta:.3f}"
@@ -781,12 +815,14 @@ if mstr_price > 0 and positions:
             bs_price = delta = theta = prob_itm = 0
             delta_disp = prob_disp = theta_disp = "—"
 
-        market_disp = f"${market_price:.2f}" if market_price > 0 else "—"
+        market_disp = f"${market_price:.4f}" if market_price > 0 else "—"
 
         net_cash    = pos["net_cash"]
         buyback_est = market_price * 100 * pos["contracts"] if market_price > 0 else 0
         total_pnl   = net_cash - buyback_est
         pnl_per     = total_pnl / pos["contracts"] if pos["contracts"] > 0 else 0
+        if market_price > 0:
+            options_pnl_sum += total_pnl
 
         if iv_valid:
             if prob_itm > 0.7 or days_left <= 14: urgency = "🔴 緊急"
@@ -811,27 +847,32 @@ if mstr_price > 0 and positions:
         for p in positions
     )
     account_cash = st.session_state["ACCOUNT_CASH_val"]
-    options_pnl = account_cash - total_buyback
+    # 期權未實現損益 = Σ（各部位成本基礎 − 買回成本），與 IBKR「未實現的損益」同口徑
+    options_pnl = options_pnl_sum
 
     st.markdown("---")
-    st.markdown("#### 💰 帳戶現金與期權損益")
+    st.markdown("#### 💰 期權損益與帳戶現金")
     col_a, col_b, col_c = st.columns(3)
     col_a.metric("全部平倉估算成本", f"${total_buyback:,.0f}" if total_buyback > 0 else "—")
-    col_b.metric("帳戶現金餘額", f"${account_cash:,.0f}")
-    col_c.metric("期權淨損益", f"${options_pnl:+,.0f}" if total_buyback > 0 else "—",
+    col_b.metric("帳戶現金餘額", f"${account_cash:,.2f}")
+    col_c.metric("期權未實現損益（成本−買回）", f"${options_pnl:+,.0f}" if total_buyback > 0 else "—",
                  delta="獲利" if options_pnl >= 0 else "虧損" if total_buyback > 0 else "")
+    st.caption("帳戶現金僅供參考，不參與損益計算。")
 
-    stock_cost = st.session_state["STOCK_COST_val"]
-    stock_shares = st.session_state["STOCK_SHARES_val"]
-    stock_pnl = (mstr_price - stock_cost) * stock_shares
-    stock_pnl_color = "#238636" if stock_pnl >= 0 else "#da3633"
+    # ── 股票帳面損益（MSTR + COIN）──
+    mstr_stock_pnl = (mstr_price - STOCK_COST) * STOCK_SHARES
+    coin_stock_pnl = (coin_price - COIN_COST) * COIN_SHARES if coin_price > 0 else 0
+    stock_pnl = mstr_stock_pnl + coin_stock_pnl
 
     st.markdown("---")
-    st.markdown("#### 📊 MSTR 股票帳面損益")
+    st.markdown("#### 📊 股票帳面損益（MSTR + COIN）")
     col_d, col_e, col_f = st.columns(3)
-    col_d.metric("持股成本", f"${stock_cost:.2f}")
-    col_e.metric("持股股數", f"{stock_shares:,} 股")
-    col_f.metric("股票帳面損益", f"${stock_pnl:+,.0f}",
+    col_d.metric("MSTR 股票帳面損益", f"${mstr_stock_pnl:+,.0f}",
+                 delta=f"{STOCK_SHARES:,} 股 @ ${STOCK_COST:.2f}", delta_color="off")
+    col_e.metric("COIN 股票帳面損益", f"${coin_stock_pnl:+,.0f}" if coin_price > 0 else "—",
+                 delta=f"{COIN_SHARES:,} 股 @ ${COIN_COST:.2f}｜現價 ${coin_price:.2f}" if coin_price > 0 else "COIN 股價載入失敗",
+                 delta_color="off")
+    col_f.metric("股票合計", f"${stock_pnl:+,.0f}",
                  delta="獲利" if stock_pnl >= 0 else "虧損")
 
     st.markdown("---")
@@ -840,7 +881,7 @@ if mstr_price > 0 and positions:
     total_pnl_color = "#238636" if total_pnl >= 0 else "#da3633"
     st.markdown(f"""
         <div style="background:#181a20;border:1px solid #2b3139;border-radius:8px;padding:20px;text-align:center;">
-            <div style="font-size:12px;color:#848e9c;">期權淨損益 + 股票帳面損益</div>
+            <div style="font-size:12px;color:#848e9c;">期權未實現損益 + 股票帳面損益</div>
             <div style="font-size:32px;font-weight:800;color:{total_pnl_color};font-family:monospace;margin-top:8px;">
                 ${total_pnl:+,.0f}
             </div>
