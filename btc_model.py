@@ -21,14 +21,14 @@ TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 # Session State 初始化
 # ==========================================
 DEFAULTS = {
-    "MSTR_BTC_HOLDINGS":   853000,      # 更新
-    "MSTR_AVG_COST":       75409,       # 更新
-    "MSTR_BASIC_SHARES":   434276000,   # 更新（434,276 千股）
+    "MSTR_BTC_HOLDINGS":   855000,        # 更新
+    "MSTR_AVG_COST":       75340,        # 更新
+    "MSTR_BASIC_SHARES":   455639000,        # 更新（455,639 千股）
     "MSTR_TOTAL_DEBT_M":   6714,        # 不變
-    "MSTR_TOTAL_PREF_M":   11940,       # 更新
-    "MSTR_CASH_RESERVE_M": 4510,        # 更新（3697 + 813）
-    "MSTR_FDSO":           438201000,   # 更新（438,201 千股）
-    "MSTR_ADSO":           463812000,   # 更新（463,812 千股）
+    "MSTR_TOTAL_PREF_M":   10995,        # 更新
+    "MSTR_CASH_RESERVE_M": 4783,        # 更新（3645 + 1138）
+    "MSTR_FDSO":           459554000,        # 更新（459,554 千股）
+    "MSTR_ADSO":           485166000,        # 更新（485,166 千股）
     "STOCK_COST":          225.0,       # 更新（MSTR 持股平均成本）
     "STOCK_SHARES":        3000,        # 更新（MSTR 持股股數）
 }
